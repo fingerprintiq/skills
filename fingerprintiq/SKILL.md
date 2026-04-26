@@ -29,15 +29,28 @@ If the user says "fingerprint their device" or "get a visitor ID", they almost a
 
 ## Getting the API Key
 
-Before writing any integration code, make sure the user has a key. There are two paths — pick **Path A** if they already have one, otherwise offer **Path B** (browser auth flow).
+Before writing any integration code, make sure the user has a key. There are three paths in priority order: **Path A** if they already have one, **Path B** (CLI) if they have Node, **Path C** (raw HTTP) as a last resort.
 
 ### Path A — user already has a key
 
 Ask them to paste a key starting with `fiq_live_` or `fiq_test_`, or to set it as `FINGERPRINTIQ_API_KEY` (or `NEXT_PUBLIC_FINGERPRINTIQ_KEY` for browser bundles) before you run anything. Never hardcode the key in source.
 
-### Path B — browser auth flow (recommended when the user has no key yet)
+### Path B — CLI (recommended when the user has Node and no key yet)
 
-FingerprintIQ exposes an OAuth-style device code grant so you can mint a key for the user without them leaving the chat or copy/pasting from the dashboard. Use this whenever the user asks to "get set up", "install fingerprintiq", or similar and you can't find an existing key in their env.
+The `@fingerprintiq/cli` package wraps the device-code grant in two commands. Prefer this over Path C — fewer round trips and the user gets a tool they can re-use later.
+
+```bash
+npx @fingerprintiq/cli login    # opens browser, polls until authorized
+npx @fingerprintiq/cli init     # writes FINGERPRINTIQ_API_KEY to ./.env
+```
+
+`login` saves the key to `~/.config/fingerprintiq/config.json` (mode 0600) so subsequent CLI calls just work. `init` drops the key into the project's `.env` so the SDKs pick it up. Other commands: `whoami`, `ping [visitorId]`, `open dashboard`, `logout`. Both `fingerprintiq` and `fiq` are installed as bins.
+
+If the user prefers a global install, `npm install -g @fingerprintiq/cli` ships the same binary. Either way, remind them to add `.env` to `.gitignore`.
+
+### Path C — raw device-code HTTP (when Node isn't available)
+
+FingerprintIQ exposes an OAuth-style device code grant so you can mint a key for the user without them leaving the chat or copy/pasting from the dashboard. Use this when Path B isn't available — for example, in a Python-only environment without a Node toolchain.
 
 **Step 1 — start the grant.** Call:
 
