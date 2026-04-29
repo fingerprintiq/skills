@@ -256,16 +256,19 @@ import { Hono } from 'hono';
 import { sentinel } from '@fingerprintiq/server/hono';
 
 const app = new Hono();
-app.use('/api/*', sentinel({ apiKey: process.env.FINGERPRINTIQ_API_KEY! }));
+app.use('/api/*', sentinel({
+  apiKey: process.env.FINGERPRINTIQ_API_KEY!,
+  onResult: (caller, request) => {
+    console.log(caller.callerType, new URL(request.url).pathname);
+  },
+}));
 
 app.get('/api/data', (c) => {
-  const caller = c.get('sentinel');
-  if (caller?.callerType === 'AI_AGENT') {
-    return c.json({ error: 'AI agents not allowed on this endpoint' }, 403);
-  }
   return c.json({ ok: true });
 });
 ```
+
+Sentinel middleware is non-blocking by default. Add `mode: 'blocking'` only when the route must inspect `c.get('sentinel')` before responding.
 
 ### Express
 
@@ -274,10 +277,14 @@ import express from 'express';
 import { sentinel } from '@fingerprintiq/server/express';
 
 const app = express();
-app.use(sentinel({ apiKey: process.env.FINGERPRINTIQ_API_KEY! }));
+app.use(sentinel({
+  apiKey: process.env.FINGERPRINTIQ_API_KEY!,
+  onResult: (caller, request) => {
+    console.log(caller.callerType, new URL(request.url).pathname);
+  },
+}));
 
 app.get('/api/data', (req, res) => {
-  if (req.sentinel?.callerType === 'BOT_SCRAPER') return res.sendStatus(403);
   res.json({ ok: true });
 });
 ```
@@ -293,7 +300,12 @@ from fastapi import FastAPI, Request
 from fingerprintiq.sentinel.fastapi import SentinelMiddleware
 
 app = FastAPI()
-app.add_middleware(SentinelMiddleware, api_key="fiq_live_…")
+app.add_middleware(
+    SentinelMiddleware,
+    api_key="fiq_live_…",
+    mode="blocking",
+    timeout=1.0,
+)
 
 @app.get("/api/data")
 def handler(request: Request):
