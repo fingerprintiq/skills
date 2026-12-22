@@ -20,7 +20,7 @@ See the [install guide](https://docs.fingerprintiq.com/guides/ai-skill) for per-
 
 One file covering all three products:
 
-- **Identify** — browser device fingerprinting, `visitorId`, bot/VPN/headless verdicts
+- **Identify** — browser fingerprinting, `visitorId`, bot/VPN/headless verdicts
 - **Sentinel** — server-side caller classification (AI agent vs browser vs CLI)
 - **Pulse** — CLI / agent usage analytics
 

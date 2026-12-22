@@ -5,15 +5,15 @@ description: Use when integrating FingerprintIQ into any application — device 
 
 # FingerprintIQ Integration Skill
 
-FingerprintIQ is a privacy-respecting identity platform with three products. Pick the one that matches the user's problem — they are independent and installed separately.
+FingerprintIQ tells an app who is calling: a person, a bot or an AI agent. It has three products. Pick the one that matches the user's problem — they are independent and installed separately.
 
 | Product      | What it does                                                                                     | Package(s)                                         |
 | ------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| **Identify** | Browser device fingerprint → stable `visitorId` + bot/VPN/headless verdicts. Client-side.        | `@fingerprintiq/js` (JS), `fingerprintiq` (Python server lookup) |
+| **Identify** | Browser fingerprint → `visitorId` + bot/VPN/headless verdicts. Client-side.        | `@fingerprintiq/js` (JS), `fingerprintiq` (Python server lookup) |
 | **Sentinel** | Server-side caller classification: browser vs AI agent vs CLI vs bot. No client SDK needed.      | `@fingerprintiq/server` (Node), `fingerprintiq[fastapi]` (Python) |
 | **Pulse**    | CLI / agent usage analytics: unique machines, commands, versions, retention. Hardware-fingerprinted. | `@fingerprintiq/pulse` (Node), `fingerprintiq` (Python) |
 
-All three share the same dashboard and the same API key prefix scheme: `fiq_live_…` for production, `fiq_test_…` for development (test keys don't count against quota).
+All three share one dashboard and one public key, `fiq_live_…`. Reading events and visitors from a server needs a separate secret key, `fiq_secret_…`. `fiq_test_…` keys work the same as live keys and **do** count toward the quota.
 
 ## Decision Guide — Which Product?
 
@@ -22,7 +22,7 @@ Before writing any code, map the user's intent:
 - "I want to stop bot signups / detect account fraud / score checkout risk" → **Identify** (browser SDK).
 - "I want to block AI agents / LangChain / scrapers / unauthenticated API callers" → **Sentinel** (server middleware).
 - "I want to know how many people use my CLI / agent / dev tool" → **Pulse**.
-- "I want to look up a visitor server-side that the browser already identified" → **Identify server-side lookup** via Python/Node (`client.lookup(...)`) or `GET /v1/events/:requestId`.
+- "I want to look up a visitor server-side that the browser already identified" → **Identify server-side lookup** via `GET /v1/events/:requestId` or `GET /v1/visitors/:visitorId` with the secret key.
 - "I want both a client fingerprint and to classify unauthenticated traffic" → install **Identify + Sentinel**.
 
 If the user says "fingerprint their device" or "get a visitor ID", they almost always mean Identify. If they say "fingerprint the request" or "classify the caller", they mean Sentinel. Don't mix these up — they solve different problems.
@@ -33,7 +33,7 @@ Before writing any integration code, make sure the user has a key. There are thr
 
 ### Path A — user already has a key
 
-Ask them to paste a key (`fiq_secret_…` for server code, `fiq_live_…` for browser code), or to set it as `FINGERPRINTIQ_API_KEY` (or `NEXT_PUBLIC_FINGERPRINTIQ_KEY` for browser bundles) before you run anything. Never hardcode the key in source.
+Ask them to set `fiq_secret_…` for server code as `FINGERPRINTIQ_SECRET_KEY`, and `fiq_live_…` for browser bundles as `NEXT_PUBLIC_FINGERPRINTIQ_KEY` (or the bundler's own prefix), before you run anything. Never hardcode the key in source.
 
 ### Path B — CLI (recommended when the user has Node and no key yet)
 
@@ -44,7 +44,7 @@ npx @fingerprintiq/cli login    # opens browser, polls until authorized
 npx @fingerprintiq/cli init     # writes FINGERPRINTIQ_API_KEY to ./.env
 ```
 
-`login` saves the key to `~/.config/fingerprintiq/config.json` (mode 0600) so subsequent CLI calls just work. `init` drops the key into the project's `.env` so the SDKs pick it up. Other commands: `whoami`, `ping [visitorId]`, `open dashboard`, `logout`. Both `fingerprintiq` and `fiq` are installed as bins.
+`login` saves the key to `~/.config/fingerprintiq/config.json` (mode 0600) so subsequent CLI calls just work. `init` drops the key into the project's `.env` so the SDKs pick it up. It is a **secret** key: use it on the server and never in a browser bundle. For browser code, take a public key from https://fingerprintiq.com/dashboard/api-keys. Other commands: `whoami`, `open dashboard`, `logout`. Both `fingerprintiq` and `fiq` are installed as bins.
 
 If the user prefers a global install, `npm install -g @fingerprintiq/cli` ships the same binary. Either way, remind them to add `.env` to `.gitignore`.
 
@@ -101,7 +101,7 @@ Then tell the user how to make it persistent if they want — **do not write it 
 
 ### Security notes (apply to both paths)
 
-For client-side Identify the key is publicly visible in the bundle — that's expected, and the edge worker enforces the domain allowlist configured in the dashboard. Tell the user to add their domain(s) to the allowlist. For Sentinel and Pulse, keys are server-side secrets and must stay out of client bundles.
+For client-side Identify the key is publicly visible in the bundle — that's expected, because a public key can send events and cannot read them. There is no domain allowlist. A secret key (`fiq_secret_…`) must never reach a client bundle.
 
 ---
 
@@ -126,7 +126,7 @@ const result = await fiq.identify({
 });
 
 console.log(result.visitorId);      // "iq_01hns3k6tez83695a6t714s6n1"
-console.log(result.requestId);      // "req_01hns3k6tez83695a6t7"
+console.log(result.requestId);      // a UUID
 console.log(result.confidence);     // 0.0 – 1.0
 console.log(result.botProbability); // 0.0 – 1.0
 console.log(result.verdicts.bot.result);       // boolean
@@ -134,7 +134,9 @@ console.log(result.verdicts.vpn.result);       // boolean
 console.log(result.verdicts.incognito.result); // boolean
 ```
 
-Default endpoint is `https://fingerprintiq.com` and default timeout is 10000 ms — don't set these unless the user has a reason (e.g., self-hosted edge). The SDK collects ~41 client signals in parallel and sends a single request; typical wall time is 50–150 ms.
+Default endpoint is `https://fingerprintiq.com` and default timeout is 5000 ms — don't set these without a reason. The SDK reads 41 signals in parallel and sends one request.
+
+The SDK stores no visitor ID by default. Version 0.6 adds `persistence: 'storage'`, which keeps a signed token in localStorage and a first-party cookie. Suggest it only together with the user's consent flow, and call `fiq.clearVisitorToken()` when consent is withdrawn.
 
 ### Framework subpaths
 
@@ -187,7 +189,7 @@ const fiq = new FingerprintIQ({
 });
 ```
 
-`cache.storage` is `'sessionStorage' | 'localStorage'`. Cached results include `cacheHit: true`. Don't cache longer than ~1 hour for trust decisions.
+`cache.storage` is `'sessionStorage' | 'localStorage'`. Cached results include `cacheHit: true` and keep the old verdicts, so don't cache for trust decisions. The cache writes the visitor ID to the browser, so it belongs in the consent review.
 
 ### Wallet detection (Web3)
 
@@ -208,28 +210,27 @@ const res = await fetch(`https://fingerprintiq.com/v1/events/${requestId}`, {
 });
 const event = await res.json();
 
-const isLegit =
-  event.confidence >= 0.8 &&
-  event.botProbability < 0.3 &&
-  !event.verdicts.bot.result &&
-  !event.verdicts.headless.result;
+const recent = Date.now() - event.timestamp < 5 * 60 * 1000;
+const looksHuman = !event.verdicts.bot.result && !event.verdicts.headless.result;
 ```
 
-The Events API is keyed by your secret key (a separate key from the public one). See `/api/events` in the docs.
+Also reject a `requestId` you accepted before. `confidence` measures how much signal arrived, not whether the ID is right. When `identity.lowEntropy` is true, many devices look alike, so don't treat the ID as one person. Prefer a challenge to a block.
 
 ### Python server lookup
 
-For backends that want to look up an existing visitor without the browser SDK:
+Call the API with the secret key:
 
 ```python
-from fingerprintiq import FingerprintIQ
+import os
+import httpx
 
-with FingerprintIQ(api_key="fiq_live_…") as client:
-    visitor = client.lookup(visitor_id="iq_abc123")
-    print(visitor.visitor_id, visitor.bot_probability)
+res = httpx.get(
+    f"https://fingerprintiq.com/v1/events/{request_id}",
+    headers={"Authorization": f"Bearer {os.environ['FINGERPRINTIQ_SECRET_KEY']}"},
+)
+res.raise_for_status()
+event = res.json()
 ```
-
-Async variant: `await client.alookup(...)` / `await client.aclose()`.
 
 ---
 
@@ -338,6 +339,8 @@ Set `authority` when a proxy rewrites `Host` or the server accepts any `Host`. S
 
 ### How to act on Sentinel results
 
+`agent` names the agent, crawler or client the request says it is. `agent.verified` is true only with proof: a valid signature or a published IP range. A user agent alone proves nothing, so use `caller.agent?.verified` before you give an agent special treatment.
+
 The middleware never blocks by default — it only classifies. The user's handler decides. Three common patterns:
 
 1. **Hard block**: `if (caller.callerType === 'AI_AGENT') return 403` — for endpoints that must be human-only.
@@ -350,7 +353,7 @@ Recommend pattern 3 first — tell the user to observe for a week before flippin
 
 ## Pulse — CLI / Agent Usage Analytics
 
-Use Pulse to measure how people use a CLI tool or agent: unique machines, command frequency, environment, version adoption, retention. It's deliberately privacy-respecting (hardware identifiers are SHA-256 hashed before leaving the machine) and honors `DO_NOT_TRACK=1` and `FINGERPRINTIQ_OPTOUT=1`.
+Use Pulse to measure how people use a CLI tool or agent: unique machines, command frequency, environment, version adoption, retention. Hardware identifiers are SHA-256 hashed before they leave the machine, and it honors `DO_NOT_TRACK=1` and `FINGERPRINTIQ_OPTOUT=1`.
 
 ### Node / TypeScript
 
@@ -409,11 +412,12 @@ If the user is implementing a custom client instead of using an SDK:
 | --------------------------------------------- | -------------------------- | -------------------------------------------------------------------- |
 | `POST /v1/identify`                           | `X-API-Key: fiq_live_…`    | Submit browser signals, get `visitorId` + compact verdicts.          |
 | `GET /v1/events/:requestId`                   | `Authorization: Bearer …`  | Full server-side event with all signals. Use for trust decisions.    |
-| `GET /v1/visitors/:visitorId`                 | `Authorization: Bearer …`  | Lookup a known visitor's latest state.                               |
+| `GET /v1/events?linkedId=…`                   | `Authorization: Bearer …`  | List events by `linkedId` or `visitorId`.                            |
+| `GET /v1/visitors/:visitorId`                 | `Authorization: Bearer …`  | A visitor's history. Needs `visitors:read`, which new secret keys have.                |
 | `POST /v1/sentinel/inspect`                   | `X-API-Key: fiq_live_…`    | Classify a caller from supplied headers + TLS hash.                  |
 | `POST /v1/pulse/events`                       | `X-API-Key: fiq_live_…`    | Submit Pulse events (batched).                                       |
 
-Base URL is `https://fingerprintiq.com`. Rate limits are per-key and enforced with `429` + a `usage`/`limit` body.
+Base URL is `https://fingerprintiq.com`. Limits return `429`: per second with `Retry-After`, per month with a `usage`/`limit` body.
 
 Prefer the SDKs when one exists for the user's runtime — they handle retries, batching, opt-out, and schema evolution.
 
@@ -422,8 +426,8 @@ Prefer the SDKs when one exists for the user's runtime — they handle retries, 
 ## Common mistakes to avoid
 
 1. **Trusting the client response for access decisions.** `identify()` can be spoofed by a sophisticated attacker. Always re-verify with `GET /v1/events/:requestId` on your server before granting access, issuing refunds, or marking accounts legit.
-2. **Using live keys in development.** Use `fiq_test_` keys — they have full functionality and don't count against the monthly quota.
-3. **Forgetting the domain allowlist** for Identify. If the browser SDK returns 401/403 from a new domain, the fix is almost always adding that domain in the dashboard.
+2. **Mixing test data with real data.** `fiq_test_` keys count toward the quota like live ones. Use a second project for development.
+3. **Using a public key on a server endpoint.** `/v1/events` and `/v1/visitors` answer 401 unless the key starts with `fiq_secret_`.
 4. **Mixing up products.** Sentinel ≠ Identify. Sentinel has no client SDK and doesn't return a `visitorId`; it returns a `callerType` and `callerId`.
 5. **Triggering wallet connect popups.** `detectWallets` is passive — it reads already-injected provider objects. Only call `requestWalletConnection()` behind an explicit user action.
 6. **Saying "Cloudflare" in marketing surfaces.** Fine to mention in technical docs and code; prefer "at the edge" for any copy that a customer will read.
@@ -437,17 +441,22 @@ Prefer the SDKs when one exists for the user's runtime — they handle retries, 
 ```typescript
 // Identify
 interface IdentifyResponse {
-  requestId: string;               // "req_<ulid>"
+  requestId: string;               // UUID
   visitorId: string;               // "iq_<ulid>"
-  confidence: number;              // 0.0 – 1.0
+  confidence: number;              // 0.0 – 1.0, share of signals that arrived
   botProbability: number;          // 0.0 – 1.0
   suspectScore: number;            // 0 – 100
   visitCount: number;
   firstSeenAt: number;             // ms since epoch
-  lastSeenAt: number;
-  riskFactors: string[];           // e.g. ["DATACENTER_ASN", "UA_TLS_MISMATCH"]
+  lastSeenAt: number | null;
+  identity: {                       // current engine
+    method: 'token' | 'exact' | 'fuzzy' | 'new';
+    confidence: number;
+    lowEntropy: boolean;
+  };
+  riskFactors: string[];           // e.g. ["datacenter_asn", "ua_ja4_mismatch"]
   verdicts: {
-    bot:            { result: boolean; probability: number };
+    bot:            { result: boolean; probability: number; kind: string | null; name: string | null };
     vpn:            { result: boolean; confidence: number };
     tor:            { result: boolean };
     proxy:          { result: boolean };
@@ -504,8 +513,8 @@ interface SentinelResult {
 When the integration is written, check:
 
 - [ ] API key is loaded from env var, not hardcoded.
-- [ ] Any trust decision (auth, payment, access) re-verifies on the server via `/v1/events/:requestId` or an SDK lookup — not from the client response alone.
-- [ ] For Identify, the domain is on the allowlist in the dashboard.
+- [ ] Any trust decision (auth, payment, access) re-verifies on the server via `/v1/events/:requestId` — not from the client response alone.
+- [ ] The secret key is only on the server, and the browser has the public one.
 - [ ] For Sentinel, blocking rules are behind a feature flag or log-only mode first.
 - [ ] For Pulse, opt-out env vars are respected.
 - [ ] The user knows where to watch the data land: https://fingerprintiq.com/dashboard.
