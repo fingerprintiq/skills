@@ -241,9 +241,9 @@ Use Sentinel when you want to know **who is calling your API** without asking th
 
 | Type                 | Meaning                                                  |
 | -------------------- | -------------------------------------------------------- |
-| `BROWSER_HUMAN`      | Real browser with human timing                           |
+| `BROWSER_HUMAN`      | Looks like an ordinary browser                           |
 | `BROWSER_AUTOMATED`  | Real browser driven by Puppeteer/Playwright              |
-| `AI_AGENT`           | LangChain, CrewAI, AutoGen, etc.                         |
+| `AI_AGENT`           | ChatGPT-User, Claude-User, agent frameworks, signed agents |
 | `CLI_TOOL`           | `curl`, `httpie`, `wget`                                 |
 | `SDK_CLIENT`         | `python-requests`, `node-fetch`, Go `net/http`           |
 | `BOT_SCRAPER`        | Web scraper or crawler                                   |
@@ -329,6 +329,12 @@ console.log(result.classification.library);     // "curl"
 console.log(result.classification.framework);   // "langchain" | null
 console.log(result.fingerprint.ja4);            // "t13d1516h2_8daaf6152771_02713d6af862"
 ```
+
+### Verified agents
+
+`result.agent` names the known agent, crawler, SDK or CLI a request claims to be. Only trust it when `agent.verified` is true (`verification` is `"signature"` or `"ip_range"`). `agent.contradicted` means the request's own signature disproves the claim. A user agent alone is never proof.
+
+Set `authority` when a proxy rewrites `Host` or the server accepts any `Host`. Set `clientIp` (Python: `client_ip`) so published IP lists can be checked; it is automatic on Cloudflare Workers, and in Express when `trust proxy` names the proxies.
 
 ### How to act on Sentinel results
 
@@ -479,6 +485,15 @@ interface SentinelResult {
     likelyBrowser: boolean;
     isDatacenter: boolean;
   };
+  agent?: {
+    name: string;              // "GPTBot"
+    operator: string;          // "OpenAI"
+    purpose: 'training' | 'search' | 'user_action' | 'preview' | 'seo' | 'framework' | 'sdk' | 'cli' | null;
+    verified: boolean;
+    verification: 'signature' | 'ip_range' | null;
+    contradicted: boolean;
+    reason: string | null;
+  } | null;
 }
 ```
 
