@@ -33,7 +33,7 @@ Before writing any integration code, make sure the user has a key. There are thr
 
 ### Path A — user already has a key
 
-Ask them to paste a key starting with `fiq_live_` or `fiq_test_`, or to set it as `FINGERPRINTIQ_API_KEY` (or `NEXT_PUBLIC_FINGERPRINTIQ_KEY` for browser bundles) before you run anything. Never hardcode the key in source.
+Ask them to paste a key (`fiq_secret_…` for server code, `fiq_live_…` for browser code), or to set it as `FINGERPRINTIQ_API_KEY` (or `NEXT_PUBLIC_FINGERPRINTIQ_KEY` for browser bundles) before you run anything. Never hardcode the key in source.
 
 ### Path B — CLI (recommended when the user has Node and no key yet)
 
@@ -88,13 +88,13 @@ curl -sS -X POST https://fingerprintiq.com/api/cli/token \
 
 Responses:
 - `{"status":"pending","interval":3}` — keep polling.
-- `{"status":"authorized","api_key":"fiq_live_…"}` — success. **The plaintext is returned exactly once**; save it immediately.
+- `{"status":"authorized","api_key":"fiq_secret_…","public_key":"fiq_live_…"}` — success. `api_key` is secret: server code and CLI only. Use `public_key` in browser bundles. **The plaintext is returned exactly once**; save it immediately.
 - `410` with `{"status":"expired"}` or `{"status":"consumed"}` — restart from step 1.
 
 **Step 4 — use the key for the rest of the session.** Export it for the current shell:
 
 ```bash
-export FINGERPRINTIQ_API_KEY='fiq_live_…'
+export FINGERPRINTIQ_API_KEY='fiq_secret_…'
 ```
 
 Then tell the user how to make it persistent if they want — **do not write it to a credentials file yourself**. Suggest they add the export to their `~/.zshrc` / `~/.bashrc` or their project's `.env` (and gitignore it). The key is also visible in the dashboard under API Keys and can be revoked there anytime.
