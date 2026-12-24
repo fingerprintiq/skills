@@ -41,12 +41,12 @@ The `@fingerprintiq/cli` package wraps the device-code grant in two commands. Pr
 
 ```bash
 npx @fingerprintiq/cli login    # opens browser, polls until authorized
-npx @fingerprintiq/cli init     # writes FINGERPRINTIQ_API_KEY to ./.env
+npx @fingerprintiq/cli init     # writes FINGERPRINTIQ_API_KEY and FINGERPRINTIQ_PUBLIC_KEY to ./.env
 ```
 
-`login` saves the key to `~/.config/fingerprintiq/config.json` (mode 0600) so subsequent CLI calls just work. `init` drops the key into the project's `.env` so the SDKs pick it up. It is a **secret** key: use it on the server and never in a browser bundle. For browser code, take a public key from https://fingerprintiq.com/dashboard/api-keys. Other commands: `whoami`, `open dashboard`, `logout`. Both `fingerprintiq` and `fiq` are installed as bins.
+`login` saves both keys to `~/.config/fingerprintiq/config.json` (mode 0600) so later CLI calls work. `init` writes them to the project's `.env`. `FINGERPRINTIQ_API_KEY` is a **secret** key: use it on the server and never in a browser bundle. `FINGERPRINTIQ_PUBLIC_KEY` is for browser code; copy it to the name the bundler exposes, such as `NEXT_PUBLIC_FINGERPRINTIQ_KEY` or `VITE_FINGERPRINTIQ_KEY`. Run `ping` to check the key: it exits with 1 if the API refuses it. Other commands: `whoami`, `open dashboard`, `logout`. Both `fingerprintiq` and `fiq` are installed as bins.
 
-If the user prefers a global install, `npm install -g @fingerprintiq/cli` ships the same binary. Either way, remind them to add `.env` to `.gitignore`.
+If the user prefers a global install, `npm install -g @fingerprintiq/cli` ships the same binary. `init` warns if git would commit the file; add `.env` to `.gitignore` when it does. CLI versions before 0.2.0 save only the secret key.
 
 ### Path C — raw device-code HTTP (when Node isn't available)
 
