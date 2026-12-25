@@ -236,14 +236,14 @@ event = res.json()
 
 ## Sentinel — Server-Side Caller Classification
 
-Use Sentinel when you want to know **who is calling your API** without asking them to identify themselves. It inspects TLS fingerprints (JA4), header ordering, and UA/TLS coherence to categorize the caller.
+Use Sentinel when you want to know **who is calling your API** without asking them to identify themselves. It reads the user agent, which headers are present, the network and, if you pass one, the JA4 TLS fingerprint. For known AI agents, `agent.identity` says whether the claim is proven: `signed`, `ip_verified`, `declared` or `contradicted`.
 
 ### Caller types
 
 | Type                 | Meaning                                                  |
 | -------------------- | -------------------------------------------------------- |
 | `BROWSER_HUMAN`      | Looks like an ordinary browser                           |
-| `BROWSER_AUTOMATED`  | Real browser driven by Puppeteer/Playwright              |
+| `BROWSER_AUTOMATED`  | Puppeteer/Playwright, or a script posing as a browser    |
 | `AI_AGENT`           | ChatGPT-User, Claude-User, agent frameworks, signed agents |
 | `CLI_TOOL`           | `curl`, `httpie`, `wget`                                 |
 | `SDK_CLIENT`         | `python-requests`, `node-fetch`, Go `net/http`           |
@@ -333,7 +333,7 @@ console.log(result.fingerprint.ja4);            // "t13d1516h2_8daaf6152771_0271
 
 ### Verified agents
 
-`result.agent` names the known agent, crawler, SDK or CLI a request claims to be. Only trust it when `agent.verified` is true (`verification` is `"signature"` or `"ip_range"`). `agent.contradicted` means the request's own signature disproves the claim. A user agent alone is never proof.
+`result.agent` names the known agent, crawler, SDK or CLI a request claims to be. Only trust it when `agent.verified` is true (`verification` is `"signature"` or `"ip_range"`). `agent.contradicted` means a signature or the operator's own address list disproves the claim. `agent.identity` is the same answer in one word, and `agent.summary` explains it. A user agent alone is never proof.
 
 Set `authority` when a proxy rewrites `Host` or the server accepts any `Host`. Set `clientIp` (Python: `client_ip`) so published IP lists can be checked; it is automatic on Cloudflare Workers, and in Express when `trust proxy` names the proxies.
 
