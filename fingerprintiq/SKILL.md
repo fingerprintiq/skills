@@ -134,7 +134,7 @@ console.log(result.verdicts.vpn.result);       // boolean
 console.log(result.verdicts.incognito.result); // boolean
 ```
 
-Default endpoint is `https://fingerprintiq.com` and default timeout is 5000 ms — don't set these without a reason. The SDK reads 41 signals in parallel and sends one request.
+Default endpoint is `https://fingerprintiq.com` and default timeout is 5000 ms — don't set these without a reason. The SDK reads 31 signals. From version 0.7 the answer comes from the fast ones, and the slow ones follow in a second request that updates the event. Use `identify({ complete: true })` when a decision needs all of them; it takes a second or more. A site with a Content-Security-Policy needs `connect-src` for the endpoint and `worker-src blob:`.
 
 The SDK stores no visitor ID by default. Version 0.6 adds `persistence: 'storage'`, which keeps a signed token in localStorage and a first-party cookie. Suggest it only together with the user's consent flow, and call `fiq.clearVisitorToken()` when consent is withdrawn.
 
@@ -526,5 +526,5 @@ When the integration is written, check:
 - Sentinel guide: https://docs.fingerprintiq.com/guides/sentinel
 - Pulse guide: https://docs.fingerprintiq.com/guides/pulse
 - API reference: https://docs.fingerprintiq.com/api/identify
-- Signal reference (41 client signals): https://docs.fingerprintiq.com/signals/overview
+- Signal reference (31 client signals): https://docs.fingerprintiq.com/signals/overview
 - GitHub: https://github.com/fingerprintiq
