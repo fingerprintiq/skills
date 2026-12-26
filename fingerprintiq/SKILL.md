@@ -138,6 +138,16 @@ Default endpoint is `https://fingerprintiq.com` and default timeout is 5000 ms â
 
 The SDK stores no visitor ID by default. Version 0.6 adds `persistence: 'storage'`, which keeps a signed token in localStorage and a first-party cookie. Suggest it only together with the user's consent flow, and call `fiq.clearVisitorToken()` when consent is withdrawn.
 
+**Own domain.** To get past ad blockers, and to make Safari keep the token for 400 days instead of 7, serve the calls from a path on the site itself. It needs `@fingerprintiq/server` 0.6, SDK 0.7 and a secret key of the same project:
+
+```typescript
+// Next.js: app/visit/[...path]/route.ts
+import { createProxy } from '@fingerprintiq/server/proxy';
+export const POST = createProxy({ secretKey: process.env.FINGERPRINTIQ_SECRET_KEY! });
+```
+
+Then set `endpoint: '/visit'` in the browser. Express: `app.use('/visit', proxy({ secretKey }))` from `@fingerprintiq/server/express`. The visitor's IP is automatic on Cloudflare Workers and Vercel, and in Express when `trust proxy` is a number. Anywhere else set `clientIp`, from a header the visitor cannot forge. Use a path, not a subdomain. Hosts and errors: https://docs.fingerprintiq.com/guides/own-domain
+
 ### Framework subpaths
 
 `@fingerprintiq/js` ships React, Next.js, and Vue hooks at subpaths. Prefer these over rolling your own â€” they handle Strict Mode and singletons correctly.
