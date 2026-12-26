@@ -101,7 +101,7 @@ Then tell the user how to make it persistent if they want — **do not write it 
 
 ### Security notes (apply to both paths)
 
-For client-side Identify the key is publicly visible in the bundle — that's expected, because a public key can send events and cannot read them. There is no domain allowlist. A secret key (`fiq_secret_…`) must never reach a client bundle.
+For client-side Identify the key is publicly visible in the bundle — that's expected, because a public key can send events and cannot read them. Before going live, the user should limit it to their domains under API Keys in the dashboard. There they can also keep scores and checks out of the browser's answer, so that only the server sees them. A secret key (`fiq_secret_…`) must never reach a client bundle.
 
 ---
 
