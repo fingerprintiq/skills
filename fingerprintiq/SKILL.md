@@ -136,7 +136,7 @@ console.log(result.verdicts.incognito.result); // boolean
 
 Default endpoint is `https://fingerprintiq.com` and default timeout is 5000 ms — don't set these without a reason. The SDK reads 31 signals. From version 0.7 the answer comes from the fast ones, and the slow ones follow in a second request that updates the event. Use `identify({ complete: true })` when a decision needs all of them; it takes a second or more. A site with a Content-Security-Policy needs `connect-src` for the endpoint and `worker-src blob:`.
 
-The SDK stores no visitor ID by default. Version 0.6 adds `persistence: 'storage'`, which keeps a signed token in localStorage and a first-party cookie. Suggest it only together with the user's consent flow, and call `fiq.clearVisitorToken()` when consent is withdrawn.
+The SDK stores no visitor ID by default. `persistence: 'auto'` (SDK 0.9) keeps a signed token in localStorage and a first-party cookie, except where people must agree first, such as the EU and the UK. Suggest it when the user wants to recognize people for longer. `'storage'` keeps it everywhere: only for people who have agreed. Call `fiq.clearVisitorToken()` when consent is withdrawn.
 
 **Own domain.** To get past ad blockers, and to make Safari keep the token for 400 days instead of 7, serve the calls from a path on the site itself. It needs `@fingerprintiq/server` 0.6, SDK 0.7 and a secret key of the same project:
 
