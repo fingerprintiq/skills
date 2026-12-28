@@ -20,11 +20,11 @@ See the [install guide](https://docs.fingerprintiq.com/guides/ai-skill) for per-
 
 One file covering all three products:
 
-- **Identify** — browser fingerprinting, `visitorId`, bot/VPN/headless verdicts
+- **Identify** — the visitors of a website: people, bots, returning devices
 - **Sentinel** — server-side caller classification (AI agent vs browser vs CLI)
 - **Pulse** — CLI / agent usage analytics
 
-Includes framework-specific examples for JavaScript, TypeScript, React, Next.js, Vue, Hono, Express, FastAPI, Starlette, and Python, plus an API endpoint reference and a checklist of common mistakes.
+It is short on purpose: which product to pick, the keys and the test keys, one code pattern for each product, and how to check the result. For the whole job, with code for each framework, it sends the agent to [fingerprintiq.com/get-started.md](https://fingerprintiq.com/get-started.md).
 
 See [`fingerprintiq/SKILL.md`](./fingerprintiq/SKILL.md) for the skill itself.
 
