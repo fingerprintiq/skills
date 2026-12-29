@@ -22,7 +22,7 @@ In Python, `fingerprintiq` has all three: `check_visit`, Sentinel and Pulse.
 - **Public**, `fiq_live_…`: for the page, Sentinel and Pulse. It sends and cannot read. It may be in source code.
 - **Secret**, `fiq_secret_…`: for the server, to read visits. Only from an environment variable. Never in page code, a CLI you ship, a commit or the chat.
 
-`npx @fingerprintiq/cli login` opens the browser, where the person signs in. Then `npx @fingerprintiq/cli init` writes `FINGERPRINTIQ_SECRET_KEY` and `FINGERPRINTIQ_PUBLIC_KEY` to `.env`. CLI 0.2.0 and older call the secret one `FINGERPRINTIQ_API_KEY`: rename it.
+`npx @fingerprintiq/cli@latest init --project "Name of the app" --domain its-domain.example,localhost` opens the browser, where the person signs in and allows it. It makes a project and writes `FINGERPRINTIQ_SECRET_KEY` and `FINGERPRINTIQ_PUBLIC_KEY` to `.env`. For a project that exists, run `login` and then `init` without flags. Needs CLI 0.4.0: older ones ignore `--project`. For Sentinel, Pulse or a CLI leave out `--domain`, because their calls name no page.
 
 **Test keys** work without an account and save nothing. Public: `fiq_test_person`, `fiq_test_returning`, `fiq_test_vpn`, `fiq_test_bot`, `fiq_test_agent`, `fiq_test_challenge`, `fiq_test_block`, and `fiq_test_down` for an outage. Secret: `fiq_secret_test`.
 
