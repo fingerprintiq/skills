@@ -1,6 +1,6 @@
 ---
 name: fingerprintiq
-description: Use when adding or changing FingerprintIQ in an app. It tells an app whether a visitor or caller is a person, a bot or an AI agent, and whether the device was here before. Use it for fake signups, repeated trials, account takeover, card testing, visitor IDs, device fingerprints, bots on a site, scrapers and AI agents on an API, or usage analytics of a CLI, and for any `@fingerprintiq/*` or `fingerprintiq` package. JavaScript, TypeScript, React, Next.js, Vue, Hono, Express, FastAPI and Python.
+description: Use when adding or changing FingerprintIQ in an app. It tells an app whether a visitor or caller is a person, a bot or an AI agent, and whether the device was here before. Use it for fake signups, repeated trials, account takeover, card testing, visitor IDs, device fingerprints, bots on a site, scrapers and AI agents on an API, or usage analytics of a CLI, and for any `@fingerprintiq/*` or `fingerprintiq` package. JavaScript, TypeScript, React, Next.js, Vue, Better Auth, Hono, Express, FastAPI and Python.
 ---
 
 # FingerprintIQ
@@ -56,6 +56,8 @@ if (needsProof) return askForProof(); // a confirmed email, a code
 - `needsProof`: a rule says challenge, or there is no visit. `problem` says why: `missing`, `unknown`, `used`, `too_old` or `unavailable`. Never refuse for that alone: ad blockers, slow networks and our own outages end up here.
 - `visit.visitorId` is the device, for "was here before". When `visit.identity.lowEntropy` is true, many devices look alike, so ask for proof before you refuse.
 - `checkVisit` never throws, and tries again by itself when the visit is not saved yet.
+
+**The app uses Better Auth?** Then add the plugin `fingerprintiq({ secretKey })` from `@fingerprintiq/server/better-auth` (0.8.0 or newer) in place of `checkVisit`. The page sends `requestId` in the header `x-fingerprintiq-request-id`. By default a signup with a password is refused without a visit, also when an ad blocker stopped us. If the app can send a code, set `requireVisit: false` and ask these people for one: https://docs.fingerprintiq.com/guides/better-auth.md
 
 Python: `FingerprintIQ(api_key=...).check_visit(request_id, use="signup")` gives `visit`, `is_blocked`, `needs_proof` and `problem`. It needs `fingerprintiq` 0.4.0. In async code, `await ...acheck_visit(...)`.
 
